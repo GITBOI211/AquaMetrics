@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#eceae3" />
+  <meta name="description" content="AquaMetrics – Offline Edge-Intelligent Water Flow Analytics and Autonomous Leak Detection Dashboard for ESP32" />
+  <title>AquaMetrics — Edge-Intelligent Water Monitoring &amp; Leak Detection</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+  </div>
+
+  <!-- TOP NAVIGATION -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="./assets/logo.svg" alt="AquaMetrics Logo" class="brand-logo" />
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>AquaMetrics</h1>
+            <span class="badge badge-subtle">ESP32 LOCAL</span>
+          </div>
+          <p class="brand-subtitle">Edge-Intelligent Water Monitoring &amp; Leak Detection</p>
+        </div>
+      </div>
+
+      <div class="topbar-telemetry">
+        <div id="systemStatusPill" class="status-pill status-offline" role="status" aria-live="polite">
+          <span class="pulse-dot"></span>
+          <span id="systemStatusText">OFFLINE</span>
+        </div>
+
+        <div class="meta-chip" title="ESP32 Controller Connection">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="4" width="16" height="16" rx="2"/>
+            <rect x="9" y="9" width="6" height="6"/>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+          </svg>
+          <span>ESP32:</span>
+          <strong id="espConnectionText">Connecting...</strong>
+        </div>
+
+        <div class="meta-chip" title="Local Wi-Fi Access Point">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+            <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+            <line x1="12" y1="20" x2="12.01" y2="20"/>
+          </svg>
+          <span id="localNetworkText">AP: AquaMetrics (192.168.4.1)</span>
+        </div>
+
+        <div class="meta-chip datetime-chip" title="Local System Clock">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span id="currentDateTime">--:--:--</span>
+        </div>
+
+        <button id="demoModeToggleBtn" type="button" class="btn btn-demo" aria-pressed="false" title="Toggle Demo Simulation Mode">
+          <span class="demo-indicator-dot"></span>
+          <span id="demoModeBtnLabel">Demo Mode: OFF</span>
+        </button>
+
+        <button id="openSettingsBtn" type="button" class="icon-btn" aria-label="Open Dashboard Settings" title="Dashboard Settings">
+          <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- DISCONNECTION / OFFLINE ALERT BANNER -->
+    <section id="connectionBanner" class="alert-banner banner-offline" role="alert" aria-live="assertive">
+      <div class="banner-content">
+        <div class="banner-icon">
+          <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </div>
+        <div>
+          <strong id="connectionBannerTitle">ESP32 Disconnected — Awaiting Local Wi-Fi Telemetry</strong>
+          <p id="connectionBannerMsg">
+            Unable to reach <code id="bannerEndpointText">http://192.168.4.1/api/status</code>. Connect to Wi-Fi SSID <strong>AquaMetrics</strong> and verify ESP32 power. Retrying automatically every second...
+          </p>
+        </div>
+      </div>
+      <div class="banner-actions">
+        <button id="retryConnectionBtn" type="button" class="btn btn-sm btn-secondary">Retry Now</button>
+        <button id="bannerEnableDemoBtn" type="button" class="btn btn-sm btn-primary">Enable Demo Mode</button>
+      </div>
+    </section>
+
+    <!-- DEMO MODE CONTROL STRIP -->
+    <section id="demoBanner" class="demo-banner hidden" aria-live="polite">
+      <div class="demo-banner-header">
+        <div class="demo-badge-group">
+          <span class="demo-live-pill">DEMO MODE ACTIVE — SIMULATED DATA</span>
+          <span class="demo-note">Simulated sensor telemetry is isolated and never mixed with real ESP32 data or live history.</span>
+        </div>
+        <button id="disableDemoBtn" type="button" class="btn btn-sm btn-danger-outline">Disable Demo Mode</button>
+      </div>
+      <div class="demo-controls-row">
+        <span class="demo-controls-label">Simulate State:</span>
+        <button type="button" class="btn btn-xs btn-demo-scenario active" data-demo-scenario="auto">Auto Cycle</button>
+        <button type="button" class="btn btn-xs btn-demo-scenario" data-demo-scenario="normal_idle">Normal (Idle)</button>
+        <button type="button" class="btn btn-xs btn-demo-scenario" data-demo-scenario="short_low">Short Low Flow (&lt;2s)</button>
+        <button type="button" class="btn btn-xs btn-demo-scenario" data-demo-scenario="suspicious">Suspicious Low Flow</button>
+        <button type="button" class="btn btn-xs btn-demo-scenario" data-demo-scenario="confirmed_leak">Confirmed Leakage</button>
+        <button type="button" class="btn btn-xs btn-demo-scenario" data-demo-scenario="normal_flow">Normal Flow (5.40)</button>
+        <button type="button" class="btn btn-xs btn-demo-scenario" data-demo-scenario="critical_burst">Critical Excessive Flow</button>
+        <button type="button" class="btn btn-xs btn-demo-scenario" data-demo-scenario="disconnect">Connection Loss</button>
+      </div>
+    </section>
+
+    <!-- SECTION: LIVE MONITORING CARDS (4 PROMINENT CARDS) -->
+    <section class="section-header-bar">
+      <div class="section-title-group">
+        <span class="source-tag source-live" id="liveTelemetryTag">LIVE ESP32 TELEMETRY</span>
+        <h2>Live System Overview</h2>
+      </div>
+      <div class="telemetry-mini-meta">
+        <span>Uptime: <strong id="espUptimeText">--</strong></span>
+        <span class="sep">•</span>
+        <span>Last Poll: <strong id="lastUpdatedText">Never</strong></span>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Live Monitoring Metrics">
+      <!-- CARD 1: LIVE WATER FLOW -->
+      <article class="glass-card kpi-card" id="cardFlow">
+        <div class="card-top">
+          <span class="card-label">Live Water Flow</span>
+          <span class="card-icon icon-blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="liveFlowValue" class="kpi-value tabular-nums">0.00</span>
+          <span class="kpi-unit">L/min</span>
+        </div>
+        <div class="flow-visualizer" aria-hidden="true">
+          <div class="flow-pipe">
+            <div id="flowStreamBar" class="flow-stream"></div>
+          </div>
+          <span id="flowVelocityLabel" class="flow-velocity-text">Idle</span>
+        </div>
+        <div class="card-footer">
+          <span class="footer-label">Flow Condition</span>
+          <span id="flowConditionBadge" class="status-chip chip-neutral">NO WATER FLOW</span>
+        </div>
+      </article>
+
+      <!-- CARD 2: TOTAL WATER CONSUMPTION -->
+      <article class="glass-card kpi-card" id="cardConsumption">
+        <div class="card-top">
+          <span class="card-label">Total Water Consumption</span>
+          <span class="card-icon icon-cyan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 20V10M12 20V4M6 20v-6"/>
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="totalLitresValue" class="kpi-value tabular-nums">0.00</span>
+          <span class="kpi-unit">L</span>
+        </div>
+        <div class="consumption-comparison">
+          <div class="comp-row">
+            <span>Trend (Δ/min)</span>
+            <strong id="consumptionTrendText" class="tabular-nums">+0.00 L/min</strong>
+          </div>
+          <div class="comp-row">
+            <span>vs. Previous Reading</span>
+            <strong id="previousComparisonText" class="tabular-nums">+0.000 L</strong>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="footer-label">Session Baseline</span>
+          <span id="sessionDeltaText" class="status-chip chip-blue">+0.00 L</span>
+        </div>
+      </article>
+
+      <!-- CARD 3: LEAKAGE MONITORING -->
+      <article class="glass-card kpi-card" id="cardLeakage">
+        <div class="card-top">
+          <span class="card-label">Leakage Monitoring</span>
+          <span class="card-icon icon-amber" id="leakCardIcon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </span>
+        </div>
+        <div class="leak-status-headline" id="leakHeadlineText">NORMAL</div>
+        <div class="leak-substatus" id="leakWarningSubtext">Green LED ON • Valve OPEN</div>
+        <div class="pattern-mini-stats">
+          <span>Suspicious: <strong id="cardSuspiciousDuration" class="tabular-nums">0s</strong></span>
+          <span>Vol Thresh: <strong id="cardVolumeThreshold" class="tabular-nums">0.20 L</strong></span>
+        </div>
+        <div class="severity-meter" aria-label="Leakage Severity Indicator">
+          <div class="severity-track">
+            <div id="severityFill" class="severity-fill sev-neutral" style="width: 15%"></div>
+          </div>
+          <span id="severityLabel" class="severity-text">NORMAL</span>
+        </div>
+        <div class="card-footer">
+          <span class="footer-label">Last Warning</span>
+          <span id="lastWarningTimeText" class="tabular-nums footer-val">None recorded</span>
+        </div>
+      </article>
+
+      <!-- CARD 4: SOLENOID VALVE -->
+      <article class="glass-card kpi-card" id="cardValve">
+        <div class="card-top">
+          <span class="card-label">Solenoid Valve</span>
+          <span class="card-icon icon-green" id="valveCardIcon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M9 12h6M12 9v6"/>
+            </svg>
+          </span>
+        </div>
+        <div class="valve-state-display">
+          <span id="valveStateBadge" class="valve-pill valve-unknown">UNKNOWN</span>
+          <span id="valveControlStateText" class="valve-control-mode">Awaiting ESP32</span>
+        </div>
+        <div class="valve-quick-actions">
+          <button id="quickValveToggleBtn" type="button" class="btn btn-sm btn-primary full-width" disabled>
+            Toggle Valve
+          </button>
+        </div>
+        <div class="card-footer">
+          <span class="footer-label">Relay Hardware</span>
+          <span id="relayStatusText" class="footer-val">12V NC Solenoid</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- SECTION: LIVE FLOW CHART & LEAKAGE ALERT PANEL -->
+    <section class="main-grid-2col">
+      <!-- LIVE WATER FLOW GRAPH -->
+      <article class="glass-card chart-panel">
+        <div class="panel-header">
+          <div>
+            <h3>Live Water Flow Rate</h3>
+            <p class="panel-subtitle">Real-time ESP32 telemetry • Latest 60 readings (L/min)</p>
+          </div>
+          <div class="chart-controls">
+            <div class="current-reading-badge">
+              <span>Current:</span>
+              <strong id="chartCurrentReading" class="tabular-nums">0.00 L/min</strong>
+            </div>
+            <button id="toggleGraphBtn" type="button" class="btn btn-xs btn-secondary">Pause</button>
+            <button id="clearGraphBtn" type="button" class="btn btn-xs btn-ghost">Clear</button>
+          </div>
+        </div>
+        <div class="chart-legend">
+          <span class="legend-item"><i class="dot dot-blue"></i> Live Flow (L/min)</span>
+          <span class="legend-item"><i class="line-dash amber"></i> <span id="chartThresholdLegend">5.0–10.0 L/min Constant Leak Range</span></span>
+        </div>
+        <div class="canvas-wrapper">
+          <canvas id="liveFlowCanvas" aria-label="Real-time water flow chart"></canvas>
+        </div>
+      </article>
+
+      <!-- LEAKAGE ALERT PANEL (EXACT 3 CLASSIFICATIONS) -->
+      <article class="glass-card leakage-panel" id="leakageAlertPanel">
+        <div class="panel-header">
+          <div>
+            <h3>Leakage Alert Classification</h3>
+            <p class="panel-subtitle">Edge-classified on ESP32 (GPIO 23 YF-S201)</p>
+          </div>
+          <div class="hw-indicators">
+            <span id="greenLedIndicatorPill" class="hw-pill hw-on-green">GREEN LED: ON</span>
+            <span id="redLedIndicatorPill" class="hw-pill hw-off">RED LED: OFF</span>
+            <span id="buzzerIndicatorPill" class="hw-pill hw-off">BUZZER: OFF</span>
+            <button id="testLedsBtn" type="button" class="btn btn-xs btn-secondary" title="Sweep Green LED then Red LED on ESP32">Test LEDs</button>
+          </div>
+        </div>
+
+        <!-- Prominent Alert Box -->
+        <div id="leakAlertBanner" class="leak-callout callout-green" role="status" aria-live="polite">
+          <div class="callout-header">
+            <span id="leakCalloutTitle">NORMAL</span>
+            <span id="leakDetectionTimestamp" class="tabular-nums">--</span>
+          </div>
+          <p id="leakCalloutDesc">Flow within normal operating limits. Green LED ON, Red LED OFF, Buzzer OFF.</p>
+          <div class="pattern-telemetry-strip">
+            <span>Suspicious Duration: <strong id="suspiciousDurationText" class="tabular-nums">0s / 2s</strong></span>
+            <span>Vol Limit: <strong id="volumeThresholdText" class="tabular-nums">0.20 L</strong></span>
+            <span>Buzzer Timer: <strong id="buzzerTimerText" class="tabular-nums">0 ms</strong></span>
+          </div>
+        </div>
+
+        <!-- 4-State Enum Matrix -->
+        <div class="classification-list" aria-label="State Machine Rules">
+          <div class="class-row" id="ruleNormal" data-condition="NORMAL">
+            <div class="class-indicator"></div>
+            <div class="class-body">
+              <div class="class-title-line">
+                <strong id="ruleNormalLabel">State 1: Normal / Short Draw (&lt; 2s)</strong>
+                <span class="class-tag tag-green">NORMAL</span>
+              </div>
+              <span class="class-meta">Green LED: ON • Red LED: OFF • Buzzer: OFF • Valve: OPEN</span>
+            </div>
+          </div>
+
+          <div class="class-row" id="ruleSuspicious" data-condition="SUSPICIOUS_LOW_FLOW">
+            <div class="class-indicator"></div>
+            <div class="class-body">
+              <div class="class-title-line">
+                <strong id="ruleSuspiciousLabel">State 2: Low Flow &ge; 2s Uninterrupted</strong>
+                <span class="class-tag tag-amber">SUSPICIOUS_LOW_FLOW</span>
+              </div>
+              <span class="class-meta">Green LED: OFF • Red LED: ON (Warning Pulse) • Buzzer: Chirp • Valve: OPEN</span>
+            </div>
+          </div>
+
+          <div class="class-row" id="ruleConfirmed" data-condition="LEAKAGE_CONFIRMED">
+            <div class="class-indicator"></div>
+            <div class="class-body">
+              <div class="class-title-line">
+                <strong id="ruleConfirmedLabel">State 3: Constant 5-10 L/min (&ge; 7s) / Pattern</strong>
+                <span class="class-tag tag-red">LEAKAGE_CONFIRMED</span>
+              </div>
+              <span class="class-meta">Green LED: OFF • Red LED: ON (Latched) • Buzzer: 5s • Valve: CLOSED</span>
+            </div>
+          </div>
+
+          <div class="class-row" id="ruleCritical" data-condition="CRITICAL_EXCESSIVE_FLOW">
+            <div class="class-indicator"></div>
+            <div class="class-body">
+              <div class="class-title-line">
+                <strong id="ruleCriticalLabel">State 4: Flow &ge; 25.0 L/min (2s)</strong>
+                <span class="class-tag tag-red">CRITICAL_EXCESSIVE_FLOW</span>
+              </div>
+              <span class="class-meta">Green LED: OFF • Red LED: ON (Latched) • Buzzer: 5s • Valve: CLOSED</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- SECTION: MANUAL VALVE CONTROL & CRITICAL BURST SAFETY -->
+    <section class="main-grid-2col">
+      <!-- MANUAL VALVE CONTROL PANEL -->
+      <article class="glass-card valve-panel">
+        <div class="panel-header">
+          <div>
+            <h3>Manual Solenoid Valve Control</h3>
+            <p class="panel-subtitle">Direct HTTP command execution via <code>POST /api/valve</code></p>
+          </div>
+          <span id="valvePanelStatePill" class="status-chip chip-neutral">UNKNOWN</span>
+        </div>
+
+        <div class="valve-schematic-box">
+          <div class="pipe-visual">
+            <div class="pipe-segment left"></div>
+            <div id="schematicValveBody" class="valve-actuator state-unknown">
+              <span id="schematicValveLabel">VALVE</span>
+            </div>
+            <div class="pipe-segment right"></div>
+          </div>
+          <div class="valve-telemetry-details">
+            <div>
+              <span class="detail-label">Current Reported State</span>
+              <strong id="valveReportedStateText">Awaiting ESP32 feedback</strong>
+            </div>
+            <div>
+              <span class="detail-label">Last Command Timestamp</span>
+              <strong id="lastValveCmdTime" class="tabular-nums">None</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="valve-buttons-row">
+          <button id="openValveBtn" type="button" class="btn btn-success btn-lg">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            OPEN VALVE
+          </button>
+          <button id="closeValveBtn" type="button" class="btn btn-danger btn-lg">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+            CLOSE VALVE
+          </button>
+        </div>
+
+        <div id="valveCommandFeedback" class="command-feedback feedback-idle" role="status" aria-live="polite">
+          Ready to send valve command. All state changes reflect actual ESP32 confirmation.
+        </div>
+      </article>
+
+      <!-- CRITICAL BURST / LEAKAGE AUTONOMOUS CONTROL -->
+      <article class="glass-card critical-panel" id="criticalBurstPanel">
+        <div class="panel-header">
+          <div>
+            <h3>Autonomous Critical Burst Protection</h3>
+            <p class="panel-subtitle">Independent ESP32 hardware safety containment (cannot be overridden)</p>
+          </div>
+          <span id="criticalStatusBadge" class="status-chip chip-green">SAFE</span>
+        </div>
+
+        <div class="critical-grid">
+          <div class="critical-stat">
+            <span class="detail-label">Critical Alert Status</span>
+            <strong id="criticalAlertStateText" class="text-green">No Burst Detected</strong>
+          </div>
+          <div class="critical-stat">
+            <span class="detail-label">Configured Critical Threshold</span>
+            <strong id="criticalThresholdText" class="tabular-nums">25.0 L/min (ESP32)</strong>
+          </div>
+          <div class="critical-stat">
+            <span class="detail-label">Automatic Valve Closure</span>
+            <strong id="autoClosureEventText">Inactive</strong>
+          </div>
+          <div class="critical-stat">
+            <span class="detail-label">Closure Timestamp</span>
+            <strong id="autoClosureTimeText" class="tabular-nums">--</strong>
+          </div>
+        </div>
+
+        <div id="autoClosureReasonBox" class="closure-reason-box">
+          <span class="detail-label">Reason for Automatic Closure</span>
+          <p id="autoClosureReasonText">No autonomous emergency containment triggered.</p>
+        </div>
+
+        <div class="safety-notice">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>Safety classifications &amp; critical shutoff execute locally on the ESP32 DevKit V1.</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- SECTION: WATER CONSUMPTION HISTORY -->
+    <section class="glass-card history-section">
+      <div class="panel-header history-header">
+        <div>
+          <div class="section-title-group">
+            <span class="source-tag source-local">LOCAL BROWSER STORAGE (PERSISTENT)</span>
+            <h3>Water Consumption History</h3>
+          </div>
+          <p class="panel-subtitle">Stored locally in IndexedDB / localStorage &amp; synced with <code>GET /api/history</code></p>
+        </div>
+        <div class="history-actions">
+          <div class="tab-group" role="tablist" aria-label="Consumption History View">
+            <button type="button" class="tab-btn active" data-history-view="hourly" role="tab" aria-selected="true">Hourly</button>
+            <button type="button" class="tab-btn" data-history-view="daily" role="tab" aria-selected="false">Daily</button>
+            <button type="button" class="tab-btn" data-history-view="readings" role="tab" aria-selected="false">Recent Readings</button>
+          </div>
+          <button id="syncHistoryBtn" type="button" class="btn btn-xs btn-secondary">Sync ESP32 History</button>
+          <button id="exportCsvBtn" type="button" class="btn btn-xs btn-ghost">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="history-summary-grid">
+        <div class="summary-box">
+          <span>Recorded Total Consumption</span>
+          <strong id="histTotalLitres" class="tabular-nums">0.00 L</strong>
+        </div>
+        <div class="summary-box">
+          <span>Current Hour Usage</span>
+          <strong id="histHourlyLitres" class="tabular-nums">0.00 L</strong>
+        </div>
+        <div class="summary-box">
+          <span>Today's Usage</span>
+          <strong id="histDailyLitres" class="tabular-nums">0.00 L</strong>
+        </div>
+        <div class="summary-box">
+          <span>Stored Historical Records</span>
+          <strong id="histRecordCount" class="tabular-nums">0</strong>
+        </div>
+      </div>
+
+      <div class="canvas-wrapper history-canvas-wrap">
+        <canvas id="historyChartCanvas" aria-label="Historical water consumption chart"></canvas>
+      </div>
+
+      <div class="table-container">
+        <table class="data-table" aria-label="Previous Water Consumption Readings">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Flow Rate (L/min)</th>
+              <th>Total (L)</th>
+              <th>Condition</th>
+              <th>Valve</th>
+              <th>Record Type</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <tr>
+              <td colspan="6" class="empty-cell">No historical readings recorded yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION: SYSTEM EVENT LOG -->
+    <section class="glass-card event-log-section">
+      <div class="panel-header">
+        <div>
+          <div class="section-title-group">
+            <span class="source-tag source-local">LOCAL EVENT AUDIT</span>
+            <h3>System Event Log</h3>
+          </div>
+          <p class="panel-subtitle">Timestamped hardware, leakage, valve, and connection events persisted locally</p>
+        </div>
+        <div class="event-controls">
+          <div class="tab-group" role="tablist" aria-label="Event Filter">
+            <button type="button" class="tab-btn active" data-event-filter="all">All</button>
+            <button type="button" class="tab-btn" data-event-filter="warning">Leakage &amp; Critical</button>
+            <button type="button" class="tab-btn" data-event-filter="valve">Valve Control</button>
+            <button type="button" class="tab-btn" data-event-filter="connection">Connection</button>
+          </div>
+          <button id="clearEventsBtn" type="button" class="btn btn-xs btn-ghost">Clear Log</button>
+        </div>
+      </div>
+      <ul id="eventLogList" class="event-log-list" aria-live="polite">
+        <li class="event-empty">No system events recorded yet.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>AquaMetrics Offline IoT Water Monitoring System</span>
+      <span>100% Local Network • Zero Cloud Dependencies • ESP32 DevKit V1</span>
+    </div>
+  </footer>
+
+  <!-- CLOSE VALVE CONFIRMATION MODAL -->
+  <div id="confirmCloseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <h3 id="confirmModalTitle">Confirm Solenoid Valve Closure</h3>
+        <button id="cancelCloseModalX" type="button" class="icon-btn-sm" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          You are about to send a <code>CLOSE</code> command to the ESP32 12V normally-closed solenoid valve.
+          This will immediately halt downstream water supply.
+        </p>
+        <p class="modal-note">
+          The dashboard will wait for direct ESP32 confirmation before updating the valve state.
+        </p>
+      </div>
+      <div class="modal-actions">
+        <button id="cancelCloseValveBtn" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="confirmCloseValveBtn" type="button" class="btn btn-danger">Confirm Close Valve</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">Dashboard Settings</h3>
+        <button id="closeSettingsModalX" type="button" class="icon-btn-sm" aria-label="Close settings">&times;</button>
+      </div>
+      <form id="settingsForm" class="modal-body settings-form">
+        <div class="form-group">
+          <label for="espBaseUrlInput">ESP32 HTTP Base URL</label>
+          <input id="espBaseUrlInput" type="url" placeholder="http://192.168.4.1" required />
+          <small>Default ESP32 Access Point address is <code>http://192.168.4.1</code></small>
+        </div>
+
+        <div class="form-group">
+          <label for="pollIntervalInput">Polling Interval (ms)</label>
+          <input id="pollIntervalInput" type="number" min="500" max="10000" step="250" value="1000" required />
+          <small>Default is 1000 ms (1 update per second)</small>
+        </div>
+
+        <div class="form-group checkbox-group">
+          <label class="switch-row">
+            <input id="settingsDemoModeCheckbox" type="checkbox" />
+            <span>Enable Demo Mode (Simulated ESP32 Telemetry)</span>
+          </label>
+        </div>
+
+        <div class="settings-section-divider">Adjustable Thresholds &amp; Timings</div>
+        <div class="settings-grid-2col">
+          <div class="form-group">
+            <label for="cfgVolumeThresholdInput">Volume Threshold (L, 0.20 = 200 mL)</label>
+            <input id="cfgVolumeThresholdInput" type="number" min="0.05" max="500" step="0.05" value="0.20" required />
+          </div>
+          <div class="form-group">
+            <label for="cfgMinLeakFlowInput">Leak Range Min (L/min)</label>
+            <input id="cfgMinLeakFlowInput" type="number" min="0.1" max="20" step="0.5" value="5.0" required />
+          </div>
+          <div class="form-group">
+            <label for="cfgNormalFlowInput">Leak Range Max (L/min)</label>
+            <input id="cfgNormalFlowInput" type="number" min="1" max="24" step="0.5" value="10.0" required />
+          </div>
+          <div class="form-group">
+            <label for="cfgLowFlowConfSecInput">Suspicious Warning Time (s)</label>
+            <input id="cfgLowFlowConfSecInput" type="number" min="1" max="300" step="1" value="2" required />
+          </div>
+          <div class="form-group">
+            <label for="cfgLeakConfSecInput">Leak Detection Time (s)</label>
+            <input id="cfgLeakConfSecInput" type="number" min="2" max="3600" step="1" value="7" required />
+          </div>
+          <div class="form-group">
+            <label for="cfgBuzzerSecInput">Buzzer Duration (s)</label>
+            <input id="cfgBuzzerSecInput" type="number" min="1" max="30" step="1" value="5" required />
+          </div>
+          <div class="form-group">
+            <label for="cfgCriticalFlowInput">Critical Flow Threshold (L/min)</label>
+            <input id="cfgCriticalFlowInput" type="number" min="5" max="100" step="0.5" value="25.0" required />
+          </div>
+          <div class="form-group">
+            <label for="cfgCriticalConfSecInput">Critical Confirmation (s)</label>
+            <input id="cfgCriticalConfSecInput" type="number" min="1" max="60" step="1" value="2" required />
+          </div>
+          <div class="form-group">
+            <label for="cfgPatternCyclesInput">Pattern Cycles Count</label>
+            <input id="cfgPatternCyclesInput" type="number" min="2" max="20" step="1" value="3" required />
+          </div>
+          <div class="form-group">
+            <label for="cfgPatternWindowSecInput">Pattern Window (s)</label>
+            <input id="cfgPatternWindowSecInput" type="number" min="20" max="1800" step="10" value="180" required />
+          </div>
+          <div class="form-group">
+            <label for="cfgCalibrationInput">Sensor Calibration (Hz/L/min)</label>
+            <input id="cfgCalibrationInput" type="number" min="1" max="60" step="0.5" value="22.5" required />
+          </div>
+        </div>
+        <small class="settings-hint">Saved locally and synced to the ESP32 via <code>POST /api/config</code> when connected.</small>
+
+        <div class="danger-zone">
+          <span class="detail-label">Local Browser Storage Maintenance</span>
+          <div class="danger-actions">
+            <button id="clearHistoryStorageBtn" type="button" class="btn btn-xs btn-danger-outline">Clear Consumption History</button>
+            <button id="clearEventsStorageBtn" type="button" class="btn btn-xs btn-danger-outline">Clear Event Log</button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="resetSettingsBtn" type="button" class="btn btn-ghost">Reset Defaults</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./js/history.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/charts.js"></script>
+  <script src="./js/demo.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "AquaMetrics – Edge-Intelligent Water Monitoring",
+  "short_name": "AquaMetrics",
+  "description": "Offline Smart Water Monitoring Dashboard for ESP32 DevKit V1",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#eceae3",
+  "theme_color": "#eceae3",
+  "icons": [
+    {
+      "src": "./assets/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
